@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>North Star Support Bot</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green-dark:   #0F6E56;
+      --green-mid:    #1D9E75;
+      --green-light:  #9FE1CB;
+      --green-pale:   #E1F5EE;
+      --bg:           #F4F7F6;
+      --surface:      #ffffff;
+      --border:       #e2e8e6;
+      --text-primary: #1a1a1a;
+      --text-secondary: #5a6a65;
+      --text-muted:   #8fa49f;
+      --radius-lg:    14px;
+      --radius-md:    10px;
+      --shadow:       0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 1rem;
+    }
+
+    /* ── Chat window ── */
+    #chat-window {
+      width: 100%;
+      max-width: 480px;
+      height: 640px;
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    /* ── Header ── */
+    #chat-header {
+      background: var(--green-mid);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .header-avatar {
+      width: 38px; height: 38px;
+      background: var(--green-dark);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+    .header-info .name  { font-size: 15px; font-weight: 600; }
+    .header-info .sub   { font-size: 12px; opacity: 0.85; margin-top: 1px; }
+    .header-actions { margin-left: auto; display: flex; gap: 8px; }
+    .header-btn {
+      background: rgba(255,255,255,0.15);
+      border: none; border-radius: 8px;
+      color: #fff; cursor: pointer;
+      width: 32px; height: 32px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      transition: background 0.15s;
+    }
+    .header-btn:hover { background: rgba(255,255,255,0.25); }
+    .status-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: var(--green-light);
+      flex-shrink: 0;
+    }
+
+    /* ── Messages ── */
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #f8fbf9;
+    }
+    #messages::-webkit-scrollbar { width: 4px; }
+    #messages::-webkit-scrollbar-thumb { background: var(--green-light); border-radius: 4px; }
+
+    .msg-row { display: flex; align-items: flex-end; gap: 7px; width: 100%; }
+    .msg-row.user { flex-direction: row-reverse; justify-content: flex-start; }
+    .msg-row.user .bubble { margin-left: auto; text-align: left; }
+
+    .bot-avatar {
+      width: 28px; height: 28px;
+      background: var(--green-mid);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; flex-shrink: 0;
+      color: #fff;
+    }
+
+    .bubble {
+      max-width: 76%;
+      min-width: 0;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.55;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+    .bubble.bot {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+    }
+    .bubble.user {
+      background: var(--green-mid);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+      white-space: normal;
+    }
+    .bubble.agent {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: #1e40af;
+      border-bottom-left-radius: 4px;
+    }
+    .bubble.error {
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #b91c1c;
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-time {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      padding: 0 4px;
+    }
+    .msg-row.user .msg-time { text-align: right; }
+
+    /* ── Typing indicator ── */
+    .typing { display: flex; gap: 4px; align-items: center; padding: 2px 0; }
+    .typing span {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green-mid);
+      opacity: 0.5;
+      animation: bounce 0.9s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.15s; }
+    .typing span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes bounce {
+      0%,80%,100% { transform: translateY(0); opacity:0.5; }
+      40% { transform: translateY(-6px); opacity:1; }
+    }
+
+    /* ── Quick replies ── */
+    .quick-replies {
+      display: flex; flex-wrap: wrap; gap: 7px;
+      padding: 0 0 4px 35px;
+    }
+    .qr-btn {
+      background: #fff;
+      border: 1.5px solid var(--green-mid);
+      color: var(--green-mid);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-weight: 500;
+    }
+    .qr-btn:hover { background: var(--green-mid); color: #fff; }
+
+    /* ── Input area ── */
+    #input-area {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      background: #fff;
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      flex-shrink: 0;
+    }
+    #user-input {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 9px 16px;
+      font-size: 14px;
+      resize: none;
+      max-height: 100px;
+      outline: none;
+      font-family: inherit;
+      background: #f8fbf9;
+      color: var(--text-primary);
+      line-height: 1.4;
+      transition: border-color 0.15s;
+    }
+    #user-input:focus { border-color: var(--green-mid); background: #fff; }
+    #user-input::placeholder { color: var(--text-muted); }
+
+    #send-btn {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      background: var(--green-mid);
+      border: none; cursor: pointer;
+      color: #fff; font-size: 17px;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s, transform 0.1s;
+      flex-shrink: 0;
+    }
+    #send-btn:hover { background: var(--green-dark); }
+    #send-btn:active { transform: scale(0.95); }
+    #send-btn:disabled { background: var(--text-muted); cursor: not-allowed; }
+
+    /* ── API key banner ── */
+    #api-banner {
+      background: #FEF3C7;
+      border-bottom: 1px solid #FDE68A;
+      padding: 8px 14px;
+      font-size: 12px;
+      color: #92400E;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+    #api-banner.show { display: flex; }
+
+    /* ── Agent mode indicator ── */
+    #agent-banner {
+      background: #EFF6FF;
+      border-bottom: 1px solid #BFDBFE;
+      padding: 7px 14px;
+      font-size: 12px;
+      color: #1e40af;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+    #agent-banner.show { display: flex; }
+    #back-to-bot {
+      margin-left: auto;
+      background: none;
+      border: 1px solid #93C5FD;
+      color: #1e40af;
+      border-radius: 10px;
+      padding: 3px 10px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    #back-to-bot:hover { background: #DBEAFE; }
+  </style>
+</head>
+<body>
+
+<div id="chat-window">
+  <div id="chat-header">
+    <div class="header-avatar">⛺</div>
+    <div class="header-info">
+      <div class="name">North Star Support</div>
+      <div class="sub" id="header-sub">Online · AI-powered</div>
+    </div>
+    <div class="status-dot"></div>
+    <div class="header-actions">
+      <button class="header-btn" id="reset-btn" title="Reset conversation">
+        <i class="ti ti-refresh"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="api-banner">
+    <i class="ti ti-alert-triangle" style="font-size:14px; flex-shrink:0"></i>
+    <span>Gemini API key not set — bot running in demo mode. See README to configure.</span>
+  </div>
+
+  <div id="agent-banner">
+    <i class="ti ti-headset" style="font-size:14px; flex-shrink:0; color:#3B82F6"></i>
+    <span>You are now connected to a Live Agent</span>
+    <button id="back-to-bot">← Back to bot</button>
+  </div>
+
+  <div id="messages" role="log" aria-live="polite" aria-label="Chat messages"></div>
+
+  <div id="input-area">
+    <textarea id="user-input" rows="1" placeholder="Type a message..." aria-label="Your message"></textarea>
+    <button id="send-btn" aria-label="Send message">
+      <i class="ti ti-send"></i>
+    </button>
+  </div>
+</div>
+
+<script>
+  const MAIN_MENU = ["Track my order", "Returns & Exchanges", "Product recommendations", "Talk to a human"];
+  const SESSION_ID = "session_" + Math.random().toString(36).slice(2);
+  let isAgentMode = false;
+  let isBotBusy = false;
+
+  const messagesEl  = document.getElementById("messages");
+  const inputEl     = document.getElementById("user-input");
+  const sendBtn     = document.getElementById("send-btn");
+  const headerSub   = document.getElementById("header-sub");
+  const agentBanner = document.getElementById("agent-banner");
+  const apiBanner   = document.getElementById("api-banner");
+  const resetBtn    = document.getElementById("reset-btn");
+
+  function getTime() {
+    return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function scrollBottom() {
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function removeTyping() {
+    const el = document.getElementById("typing-indicator");
+    if (el) el.remove();
+  }
+
+  function removeQuickReplies() {
+    document.querySelectorAll(".quick-replies").forEach(el => el.remove());
+  }
+
+  function addMessage(text, type = "bot", showTime = true) {
+    // Clean up user messages — collapse newlines/extra spaces into single space
+    if (type === "user") {
+      text = text.replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+    }
+
+    const row = document.createElement("div");
+    row.className = "msg-row" + (type === "user" ? " user" : "");
+
+    if (type !== "user") {
+      const av = document.createElement("div");
+      av.className = "bot-avatar";
+      av.textContent = type === "agent" ? "👤" : "⛺";
+      row.appendChild(av);
+    }
+
+    const wrap = document.createElement("div");
+    wrap.style.display = "flex";
+    wrap.style.flexDirection = "column";
+    wrap.style.alignItems = type === "user" ? "flex-end" : "flex-start";
+    wrap.style.maxWidth = "76%";
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble " + type;
+    bubble.style.maxWidth = "100%";
+    bubble.textContent = text;
+    wrap.appendChild(bubble);
+
+    if (showTime) {
+      const t = document.createElement("div");
+      t.className = "msg-time";
+      t.textContent = getTime();
+      wrap.appendChild(t);
+    }
+
+    row.appendChild(wrap);
+    messagesEl.appendChild(row);
+    scrollBottom();
+    return row;
+  }
+
+  function showTyping() {
+    removeTyping();
+    const row = document.createElement("div");
+    row.className = "msg-row";
+    row.id = "typing-indicator";
+
+    const av = document.createElement("div");
+    av.className = "bot-avatar";
+    av.textContent = "⛺";
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble bot";
+    bubble.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+    bubble.style.padding = "12px 16px";
+
+    row.appendChild(av);
+    row.appendChild(bubble);
+    messagesEl.appendChild(row);
+    scrollBottom();
+  }
+
+  function addQuickReplies(options) {
+    removeQuickReplies();
+    const container = document.createElement("div");
+    container.className = "quick-replies";
+    options.forEach(opt => {
+      const btn = document.createElement("button");
+      btn.className = "qr-btn";
+      btn.textContent = opt;
+      btn.addEventListener("click", () => {
+        removeQuickReplies();
+        submitMessage(opt);
+      });
+      container.appendChild(btn);
+    });
+    messagesEl.appendChild(container);
+    scrollBottom();
+  }
+
+  function setAgentMode(active) {
+    isAgentMode = active;
+    agentBanner.classList.toggle("show", active);
+    headerSub.textContent = active ? "Live Agent — Connected" : "Online · AI-powered";
+    if (!active) addQuickReplies(MAIN_MENU);
+  }
+
+  async function sendToBackend(message) {
+    const res = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message, session_id: SESSION_ID })
+    });
+    return await res.json();
+  }
+
+  async function submitMessage(text) {
+    text = text.replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!text || isBotBusy) return;
+
+    removeQuickReplies();
+    addMessage(text, "user");
+    inputEl.value = "";
+    inputEl.style.height = "auto";
+
+    isBotBusy = true;
+    sendBtn.disabled = true;
+
+    if (isAgentMode && !/back to bot|bot|menu/i.test(text)) {
+      addMessage("A live agent will respond shortly. Type 'back to bot' to return to automated support.", "agent");
+      isBotBusy = false;
+      sendBtn.disabled = false;
+      return;
+    }
+
+    if (isAgentMode && /back to bot|bot|menu/i.test(text)) {
+      setAgentMode(false);
+      addMessage("Welcome back! I'm here to help. What can I do for you? 🏔️", "bot");
+      isBotBusy = false;
+      sendBtn.disabled = false;
+      return;
+    }
+
+    showTyping();
+
+    try {
+      const data = await sendToBackend(text);
+      removeTyping();
+
+      const action = data.action || "reply";
+      const message = data.message || "I'm not sure how to respond to that. Could you rephrase?";
+
+      if (action === "handoff") {
+        addMessage(message, "bot");
+        setTimeout(() => {
+          addMessage("You're now connected. A live agent will be with you in 2–3 minutes.", "agent");
+          setAgentMode(true);
+        }, 600);
+      } else {
+        addMessage(message, action === "agent" ? "agent" : "bot");
+        setTimeout(() => addQuickReplies(MAIN_MENU), 400);
+      }
+    } catch (err) {
+      removeTyping();
+      addMessage("⚠️ Could not reach the server. Make sure app.py is running on port 5000.", "error");
+    }
+
+    isBotBusy = false;
+    sendBtn.disabled = false;
+  }
+
+  // ── Event listeners ──────────────────────────────────────────
+  sendBtn.addEventListener("click", () => submitMessage(inputEl.value));
+
+  inputEl.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      submitMessage(inputEl.value);
+    }
+  });
+
+  inputEl.addEventListener("input", () => {
+    inputEl.style.height = "auto";
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 100) + "px";
+  });
+
+  resetBtn.addEventListener("click", async () => {
+    await fetch("/reset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: SESSION_ID })
+    });
+    messagesEl.innerHTML = "";
+    setAgentMode(false);
+    init();
+  });
+
+  document.getElementById("back-to-bot").addEventListener("click", () => {
+    setAgentMode(false);
+    addMessage("Switched back to bot support. How can I help? 🌲", "bot");
+  });
+
+  // ── Health check + init ──────────────────────────────────────
+  async function init() {
+    try {
+      const health = await fetch("/health").then(r => r.json());
+      if (!health.gemini_configured) apiBanner.classList.add("show");
+    } catch (e) { /* server not up yet */ }
+
+    showTyping();
+    setTimeout(() => {
+      removeTyping();
+      addMessage("Hey, welcome to North Star Outdoors! 🏔️ I'm your AI-powered support guide — here to help with orders, returns, gear recommendations, and more.", "bot");
+      setTimeout(() => {
+        addMessage("What can I help you with today?", "bot", false);
+        addQuickReplies(MAIN_MENU);
+      }, 500);
+    }, 800);
+  }
+
+  init();
+</script>
+</body>
+</html>
