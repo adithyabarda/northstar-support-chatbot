@@ -155,7 +155,7 @@ Actions: `reply`, `handoff`
 
 ## 🎯 Why This Approach
 
-- **Gemini 2.0 Flash** — fast, free tier available, excellent instruction-following
+- **Gemini 2.5 Flash** — fast, free tier available, excellent instruction-following
 - **Conversation history** — Gemini remembers full chat context per session
 - **Order data injection** — when user provides an order number, real mock data is injected into the prompt so Gemini always returns accurate status
 - **Structured JSON responses** — `response_mime_type: application/json` forces clean JSON output every time
@@ -171,7 +171,7 @@ Actions: `reply`, `handoff`
 - [x] Human Handoff (live agent mode with banner)
 - [x] Fallback handling (graceful out-of-scope responses)
 - [x] Intent recognition (natural language variations via Gemini)
-- [x] AI-powered responses via Gemini 2.0 Flash
+- [x] AI-powered responses via Gemini 2.5 Flash
 - [x] Conversation memory (multi-turn context maintained per session)
 
 ---
